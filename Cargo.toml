@@ -1,0 +1,22 @@
+[package]
+name = "discord_rp"
+version = "1.0.0"
+authors = ["bllexz"]
+edition = "2021"
+license = "MIT"
+description = "A Rust crate that enables connection and interaction with Discord's IPC, allowing you to set custom activities for your project."
+repository = "https://github.com/bllexz/discord_rp"
+
+
+[features]
+open = []
+
+[dependencies]
+serde = { version = "1.0.217", features = ["derive"] }
+serde_json = "1.0.135"
+serde_with = "3.12.0"
+thiserror = "2.0.11"
+uuid = { version = "1.12.0", features = ["v4"] }
+
+[dev-dependencies]
+discord_rp = { path = ".", features = ["open"] }
