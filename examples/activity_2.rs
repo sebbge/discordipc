@@ -1,4 +1,7 @@
-use discord_rp::activity::{Activity, ActivityType, Button, Party, Timestamps};
+use discord_rp::{
+    activity::{Activity, ActivityType, Button, Party, Timestamps},
+    packet::Packet,
+};
 
 fn main() -> discord_rp::Result<()> {
     let mut client = discord_rp::Client::new("<application_id>");
@@ -16,13 +19,15 @@ fn main() -> discord_rp::Result<()> {
         .button(Button::new("Join watch party!", "https://example.com/"));
 
     // Set the activity
-    client.set_activity(Some(&activity))?;
+    let packet = Packet::new_activity(Some(&activity), None);
+    client.send(packet)?;
     println!("Activity set!");
 
     std::thread::sleep(std::time::Duration::from_secs(10));
 
     // Clear the activity
-    client.set_activity(None)?;
+    let packet = Packet::new_activity(None, None);
+    client.send(packet)?;
     println!("Activity cleared!");
 
     client.disconnect()?;

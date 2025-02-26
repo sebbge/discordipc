@@ -1,7 +1,7 @@
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use thiserror::Error;
 
-#[derive(Error, Serialize, Deserialize, Debug)]
+#[derive(Error, Serialize, Debug)]
 pub enum Error {
     #[error("Couldn't connect to Discord: No available pipes")]
     NoAvailablePipes,
@@ -19,10 +19,34 @@ pub enum Error {
     HandshakeRejected(String),
 
     #[error("I/O Error: {0}")]
-    IoError(String),
+    IoError(
+        #[serde(serialize_with = "serialize_io_error")]
+        #[from]
+        std::io::Error,
+    ),
 }
-impl From<std::io::Error> for Error {
-    fn from(e: std::io::Error) -> Self {
-        Error::IoError(e.to_string())
+
+fn serialize_io_error<S>(e: &std::io::Error, serializer: S) -> Result<S::Ok, S::Error>
+where
+    S: serde::Serializer,
+{
+    serializer.serialize_str(&e.to_string())
+}
+
+impl Error {
+    pub fn is_io_would_block(&self) -> bool {
+        if let Error::IoError(io_err) = self {
+            io_err.kind() == std::io::ErrorKind::WouldBlock
+        } else {
+            false
+        }
+    }
+
+    pub fn is_io_broken_pipe(&self) -> bool {
+        if let Error::IoError(io_err) = self {
+            io_err.kind() == std::io::ErrorKind::BrokenPipe
+        } else {
+            false
+        }
     }
 }

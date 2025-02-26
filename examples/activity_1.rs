@@ -1,17 +1,26 @@
 use discord_rp::{
     activity::{Activity, Button, Secrets, Timestamps},
+    packet::{Incoming, Packet},
     Client, Result,
 };
 
 fn main() -> Result<()> {
+    // === Setup ===
+
     // Build your client instance (with your own application ID)
     // You can create one in https://discord.com/developers/applications
     let mut client = Client::new("1040989713202417714");
 
-    // Try to connect...
+    // Listen to events
+    client.on("READY", |_pipe, _packet| {
+        // "READY" is triggered when the client has successfully connected to Discord
+        println!("Connected!");
+    });
+
+    // Try to connect
     client.connect()?;
 
-    // Create a new custom activity:
+    // === Creating an activity ===
 
     // You can create activities this way... (recomended)
     let activity = Activity::new()
@@ -38,14 +47,33 @@ fn main() -> Result<()> {
     };
     // Note that this method is more susceptible to errors as it skips structural checks.
 
-    // Set the activity
-    client.set_activity(Some(&activity))?;
-    println!("Activity set!");
+    // Build a packet with the activity
+    let nonce = Packet::generate_nonce(); // Unique nonce for indentifying the packet exchange
+    let packet = Packet::new_activity(None, None);
+
+    // Listen for response
+    client.on_nonce(nonce, |_, packet| {
+        println!("test");
+        // You can use packet.filter() to automatically search for errors in its payload.
+        match packet.filter() {
+            Incoming::Success(_packet) => {
+                println!("Activity has been set!");
+            }
+            Incoming::Error(_packet, err_message) => {
+                println!("Couldn't set activity due to error: {:?}", err_message);
+            }
+        }
+    });
+
+    // Once you set up the listener, you can now send the activity packet.
+    client.send(packet)?;
+    // When a response is received, the listener will be triggered.
 
     std::thread::sleep(std::time::Duration::from_secs(15));
 
     // Clear the activity
-    client.set_activity(None)?;
+    let packet = Packet::new_activity(None, None);
+    client.send(packet)?;
     println!("Activity cleared!");
 
     std::thread::sleep(std::time::Duration::from_secs(5));
