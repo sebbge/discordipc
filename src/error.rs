@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Serialize, Serializer};
 use thiserror::Error;
 
 #[derive(Error, Serialize, Debug)]
@@ -20,31 +20,20 @@ pub enum Error {
 
     #[error("I/O Error: {0}")]
     IoError(
-        #[serde(serialize_with = "serialize_io_error")]
+        #[serde(serialize_with = "io_err_to_string")]
         #[from]
         std::io::Error,
     ),
 }
 
-fn serialize_io_error<S>(e: &std::io::Error, serializer: S) -> Result<S::Ok, S::Error>
-where
-    S: serde::Serializer,
-{
-    serializer.serialize_str(&e.to_string())
+fn io_err_to_string<S: Serializer>(e: &std::io::Error, ser: S) -> Result<S::Ok, S::Error> {
+    ser.serialize_str(&e.to_string())
 }
 
 impl Error {
     pub fn is_io_would_block(&self) -> bool {
         if let Error::IoError(io_err) = self {
             io_err.kind() == std::io::ErrorKind::WouldBlock
-        } else {
-            false
-        }
-    }
-
-    pub fn is_io_broken_pipe(&self) -> bool {
-        if let Error::IoError(io_err) = self {
-            io_err.kind() == std::io::ErrorKind::BrokenPipe
         } else {
             false
         }

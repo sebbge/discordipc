@@ -1,22 +1,24 @@
 use crate::{activity::Activity, Error, Result};
 use serde_json::{json, Value};
-use std::fmt;
 
 const MAX_PAYLOAD_SIZE: u32 = 2048; //2KB
 
 pub enum Incoming {
     Success(Packet),
-    Error(Packet, String),
+    Failure(Packet, String),
 }
 
 #[derive(Debug, Clone)]
 pub struct Packet {
     pub opcode: Opcode,
-    pub payload: serde_json::Value,
+    pub payload: Value,
 }
 impl Packet {
-    pub fn new(opcode: Opcode, payload: serde_json::Value) -> Self {
-        Self { opcode, payload }
+    pub fn new(opcode: Opcode, payload: impl Into<Value>) -> Self {
+        Self {
+            opcode,
+            payload: payload.into(),
+        }
     }
 
     pub fn generate_nonce() -> String {
@@ -30,8 +32,9 @@ impl Packet {
                 "pid": std::process::id(),
                 "activity": activity
             },
-            "nonce": nonce.map(|s| s.to_string()).unwrap_or(Self::generate_nonce())
+            "nonce": nonce.map(|v| v.to_string()).unwrap_or_else(Self::generate_nonce)
         });
+
         Self::new(Opcode::Frame, activity)
     }
 
@@ -64,22 +67,22 @@ impl Packet {
 
     /// Checks for errors in a Discord IPC response payload.
     pub fn filter(self) -> Incoming {
-        let get_err_message = |v: &serde_json::Value| -> Option<String> {
+        let get_err_message = |v: &Value| -> Option<String> {
             let code = v.get("code")?;
             let message = v.get("message")?;
             Some(format!("({}) {}", code, message))
         };
 
-        if self.payload.get("evt") == Some(&serde_json::Value::from("ERROR")) {
+        if self.payload.get("evt") == Some(&Value::from("ERROR")) {
             if let Some(data) = self.payload.get("data") {
                 if let Some(error_message) = get_err_message(data) {
-                    return Incoming::Error(self, error_message);
+                    return Incoming::Failure(self, error_message);
                 }
             }
         }
 
         if let Some(error_message) = get_err_message(&self.payload) {
-            return Incoming::Error(self, error_message);
+            return Incoming::Failure(self, error_message);
         }
 
         Incoming::Success(self)
@@ -117,18 +120,5 @@ impl From<u32> for Opcode {
             4 => Opcode::Pong,
             other => Opcode::Unknown(other),
         }
-    }
-}
-
-impl fmt::Display for Opcode {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let opcode: u32 = self.clone().into();
-        write!(f, "{} ({:?})", opcode, self)
-    }
-}
-
-impl fmt::Display for Packet {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{:#?}", self)
     }
 }

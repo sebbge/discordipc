@@ -1,16 +1,15 @@
-use discord_rp::{
+use discord_ipc::{
     activity::{Activity, Party, Secrets},
     packet::{Incoming, Packet},
-    Client, Sender,
+    Client,
 };
-use serde_json::json;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Build your client instance (with your own application ID)
     // You can create one in https://discord.com/developers/applications
     let mut client = Client::new("1040989713202417714");
 
-    client.on("READY", |pipe, packet| {
+    client.on("READY", |client, _packet| {
         println!("Connected");
 
         let initial_acitivity = Activity::new()
@@ -19,15 +18,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .secrets(Secrets::new().join("golondrina"));
 
         let packet = Packet::new_activity(Some(&initial_acitivity), None);
-        pipe.send(packet).unwrap();
+        client.send(packet).unwrap();
     });
 
-    client.on_nonce("123", |_pipe, packet| match packet.filter() {
+    client.on("123", |_pipe, packet| match packet.filter() {
         Incoming::Success(packet) => {
-            println!("Received nonce 123: {}", packet);
+            println!("Received nonce 123: {:#?}", packet);
         }
-        Incoming::Error(packet, error_message) => {
-            println!("Received nonce 123: {}", packet);
+        Incoming::Failure(packet, _error_message) => {
+            println!("Received nonce 123: {:#?}", packet);
         }
     });
 

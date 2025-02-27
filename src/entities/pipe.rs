@@ -24,19 +24,8 @@ impl Pipe {
 
         Ok(())
     }
-}
 
-pub trait Sender {
-    fn send(&mut self, packet: Packet) -> Result<()>;
-}
-
-pub trait Receiver {
-    fn try_receive(&mut self) -> Result<Packet>;
-    fn try_read_exact(&mut self, buf: &mut [u8]) -> Result<usize>;
-}
-
-impl Sender for Pipe {
-    fn send(&mut self, packet: Packet) -> Result<()> {
+    pub fn send(&mut self, packet: Packet) -> Result<()> {
         let pipe = self.0.as_mut().ok_or(Error::NoPipe)?;
 
         let payload = packet.payload.to_string();
@@ -54,9 +43,7 @@ impl Sender for Pipe {
 
         Ok(())
     }
-}
 
-impl Receiver for Pipe {
     /// Receives and decodes a message from the Discord IPC connection, checking for errors in its payload.
     ///
     /// ## Errors
@@ -65,7 +52,7 @@ impl Receiver for Pipe {
     /// - **IoError**: An I/O error occurred while reading from the pipe.
     /// - **DecodeError**: The response is malformed, incomplete, or cannot be decoded.
     /// - **BadResponse**: The payload contains an error field from Discord.
-    fn try_receive(&mut self) -> Result<Packet> {
+    pub fn try_receive(&mut self) -> Result<Packet> {
         let mut header = [0u8; 8];
         self.try_read_exact(&mut header)?;
 
@@ -86,6 +73,7 @@ impl Receiver for Pipe {
     fn try_read_exact(&mut self, buf: &mut [u8]) -> Result<usize> {
         let pipe = self.0.as_mut().ok_or(Error::NoPipe)?;
 
+        #[cfg(windows)]
         if pipe.metadata()?.len() == 0 {
             return Err(Error::IoError(std::io::Error::new(
                 std::io::ErrorKind::WouldBlock,

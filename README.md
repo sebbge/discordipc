@@ -1,9 +1,9 @@
-# discord_rp
-discord_rp is a Rust library that enables connection and interaction with Discord's IPC, allowing you to set custom activities for your project.
+# Discord IPC
+discord_ipc is a Rust library that enables connection and interaction with Discord's IPC, allowing you to set custom activities for your project.
 
 ## Usage
 ```rust
-use discord_rp::{
+use discord_ipc::{
     activity::{Activity, ActivityType},
     Client,
 };
@@ -32,12 +32,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 Add the following to your `Cargo.toml`:
 ```toml
 [dependencies]
-discord_rp = "0.1.0"
+discord_ipc = "0.1.0"
 ```
 
 Or run:
 ```shell
-cargo install discord_rp
+cargo install discord_ipc
 ```
 
 ## Cargo Features

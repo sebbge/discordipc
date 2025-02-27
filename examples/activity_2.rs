@@ -1,10 +1,10 @@
-use discord_rp::{
+use discord_ipc::{
     activity::{Activity, ActivityType, Button, Party, Timestamps},
     packet::Packet,
 };
 
-fn main() -> discord_rp::Result<()> {
-    let mut client = discord_rp::Client::new("<application_id>");
+fn main() -> discord_ipc::Result<()> {
+    let mut client = discord_ipc::Client::new("<application_id>");
 
     client.connect()?;
 

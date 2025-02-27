@@ -30,7 +30,7 @@ impl Activity {
     /// Basic usage:
     ///
     /// ```rust
-    /// use discord_rp::activity::{Activity, ActivityType};
+    /// use discord_ipc::activity::{Activity, ActivityType};
     ///
     /// let activity = Activity::new()
     ///     .kind(ActivityType::Playing)
@@ -41,7 +41,7 @@ impl Activity {
     /// With more complex methods:
     ///
     /// ```rust
-    /// use discord_rp::activity::{Activity, ActivityType, Button, Party, Timestamps};
+    /// use discord_ipc::activity::{Activity, ActivityType, Button, Party, Timestamps};
     ///
     /// let activity = Activity::new()
     ///     .kind(ActivityType::Watching)
@@ -117,7 +117,7 @@ impl Activity {
     /// ## Examples
     ///  Small image:
     /// ```rust
-    /// use discord_rp::activity::{Activity, Assets};
+    /// use discord_ipc::activity::{Activity, Assets};
     ///
     /// let activity = Activity::new()
     ///     .details("Assets example")
@@ -127,7 +127,7 @@ impl Activity {
     /// ```
     /// Both:
     /// ```rust
-    /// use discord_rp::activity::{Activity, Assets};
+    /// use discord_ipc::activity::{Activity, Assets};
     ///
     /// let activity = Activity::new()
     ///     .details("Assets example")
@@ -152,7 +152,7 @@ impl Activity {
     ///
     /// ## Example
     /// ```rust
-    /// use discord_rp::activity::{Activity, Button};
+    /// use discord_ipc::activity::{Activity, Button};
     ///
     /// let activity = Activity::new()
     ///     .details("Click one of these!")
@@ -190,7 +190,7 @@ impl Activity {
     ///
     /// ## Example:
     /// ```rust
-    /// use discord_rp::activity::{Activity, Party};
+    /// use discord_ipc::activity::{Activity, Party};
     ///
     /// let activity = Activity::new()
     ///     .details("Some details")
@@ -222,7 +222,7 @@ impl Activity {
     ///
     /// ## Example  
     /// ```rust
-    /// use discord_rp::activity::{Activity, Party, Secrets};
+    /// use discord_ipc::activity::{Activity, Party, Secrets};
     ///
     /// let secrets = Secrets::new()
     ///     .join("join_secret123")
@@ -257,7 +257,7 @@ impl Activity {
     ///
     /// ## Example  
     /// ```rust
-    /// use discord_rp::activity::{Activity, Party, Secrets};
+    /// use discord_ipc::activity::{Activity, Party, Secrets};
     ///
     /// let activity = Activity::new()
     ///     .instance(true)

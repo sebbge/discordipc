@@ -1,6 +1,6 @@
 [package]
-name = "discord_rp"
-version = "1.0.0"
+name = "discord_ipc"
+version = "0.1.0"
 authors = ["bllexz"]
 edition = "2021"
 license = "MIT"
@@ -19,4 +19,4 @@ thiserror = "2.0.11"
 uuid = { version = "1.12.0", features = ["v4"] }
 
 [dev-dependencies]
-discord_rp = { path = ".", features = ["open"] }
+discord_ipc = { path = "." }
