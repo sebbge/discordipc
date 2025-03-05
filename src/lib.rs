@@ -1,7 +1,6 @@
 mod client;
 mod entities;
 mod error;
-mod event_handler;
 
 // Public
 pub use entities::activity;
@@ -9,43 +8,61 @@ pub use entities::packet;
 pub use error::Error;
 pub type Result<T> = std::result::Result<T, Error>;
 
-// Private traits
-use event_handler::CallbackFn;
-
+// Private
+use client::{CallbackFn, InnerClient};
+use packet::Packet;
 use std::sync::Arc;
 
-pub struct Client(Arc<client::InnerClient>);
+/// A client for interacting with Discord's IPC (Inter-Process Communication).
+///
+/// ## Platform-Specific Behavior
+/// - On **Windows**, the connection is established using a named pipe (`File`).
+/// - On **Unix-based systems**, the connection is handled via a Unix domain socket (`UnixStream`).
+///
+/// ## Methods
+/// - [`Client::new`] - Creates a new client instance.
+/// - [`Client::set_workers`] - Establishes the number of threads handling callbacks (default to 1)
+/// - [`Client::connect`] - Establishes the IPC connection and starts listening for incoming messages.
+/// - [`Client::disconnect`] - Closes the IPC connection and stops listening for messages.
+/// - [`Client::send`] - Sends a packet to Discord.
+/// - [`Client::on`] - Sets up a callback for an event or a nonce.
+/// - [`Client::once`] - Sets up a one-time callback for an event or a nonce.
+pub struct Client(Arc<InnerClient>);
 impl Client {
     pub fn new(client_id: impl Into<String>) -> Self {
-        Self(Arc::new(client::InnerClient::new(client_id)))
+        Self(Arc::new(InnerClient::new(client_id)))
     }
 
-    /* Event register */
-    pub fn on(&self, evt: impl Into<String>, callback: impl CallbackFn) {
-        self.0.on(evt, callback)
+    pub fn set_workers(&self, num_threads: usize) {
+        self.0.set_workers(num_threads)
     }
 
-    pub fn once(&mut self, evt: impl Into<String>, callback: impl CallbackFn) {
-        self.0.once(evt, callback)
+    pub fn connect(&self) -> Result<()> {
+        self.0.connect(Arc::clone(&self.0))
     }
 
-    //
-
-    pub fn connect(&mut self) -> Result<()> {
-        let shared = Arc::clone(&self.0);
-
-        self.0.connect(shared)
+    pub fn connect_and_wait(&self) -> Result<Packet> {
+        self.0.connect_and_wait(Arc::clone(&self.0))
     }
 
-    pub fn disconnect(&mut self) -> Result<()> {
-        self.0.disconnect()
-    }
-
-    pub fn send(&mut self, packet: packet::Packet) -> Result<()> {
+    pub fn send(&self, packet: Packet) -> Result<()> {
         self.0.send(packet)
     }
 
-    pub fn check_connection(&mut self) -> Result<()> {
-        self.0.check_connection()
+    pub fn send_and_wait(&self, packet: Packet) -> Result<Packet> {
+        self.0.send_and_wait(packet)
+    }
+
+    pub fn disconnect(&self) -> Result<()> {
+        self.0.disconnect()
+    }
+
+    /* Event register */
+    pub fn on(&self, id: impl Into<String>, callback: impl CallbackFn) {
+        self.0.on(id, callback)
+    }
+
+    pub fn once(&self, id: impl Into<String>, callback: impl CallbackFn) {
+        self.0.once(id, callback)
     }
 }

@@ -3,20 +3,14 @@ use thiserror::Error;
 
 #[derive(Error, Serialize, Debug)]
 pub enum Error {
-    #[error("Couldn't connect to Discord: No available pipes")]
+    #[error("No available pipes to connect")]
     NoAvailablePipes,
 
-    #[error("IPC is not connected or the pipe was destroyed")]
+    #[error("IPC is not connected or the pipe was closed")]
     NoPipe,
 
-    #[error("Decode error: {0}")]
+    #[error("An error occurred while trying to decode an incoming packet: {0}")]
     DecodeError(String),
-
-    #[error("Bad response: {0}")]
-    BadResponse(String),
-
-    #[error("Couldn't connect to Discord: Handshake rejected: {0}")]
-    HandshakeRejected(String),
 
     #[error("I/O Error: {0}")]
     IoError(
@@ -28,14 +22,4 @@ pub enum Error {
 
 fn io_err_to_string<S: Serializer>(e: &std::io::Error, ser: S) -> Result<S::Ok, S::Error> {
     ser.serialize_str(&e.to_string())
-}
-
-impl Error {
-    pub fn is_io_would_block(&self) -> bool {
-        if let Error::IoError(io_err) = self {
-            io_err.kind() == std::io::ErrorKind::WouldBlock
-        } else {
-            false
-        }
-    }
 }

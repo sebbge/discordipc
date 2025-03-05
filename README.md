@@ -1,9 +1,8 @@
 # Discord IPC
-discord_ipc is a Rust library that enables connection and interaction with Discord's IPC, allowing you to set custom activities for your project.
-
+discordipc is a Rust library that enables connection and interaction with Discord's IPC, allowing you to set custom activities for your project.
 ## Usage
 ```rust
-use discord_ipc::{
+use discordipc::{
     activity::{Activity, ActivityType},
     Client,
 };
@@ -32,12 +31,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 Add the following to your `Cargo.toml`:
 ```toml
 [dependencies]
-discord_ipc = "0.1.0"
+discordipc = "0.1.0"
 ```
 
 Or run:
 ```shell
-cargo install discord_ipc
+cargo install discordipc
 ```
 
 ## Cargo Features
@@ -77,4 +76,4 @@ This is a small project and all contributions are widely appreciated! Any help w
 6. **Submit a Pull Request**: Lastly, open a pull request with an explanation of your changes.
 
 # 
-### Don’t forget to leave a ⭐ if you find the project useful!
+### Don’t forget to leave a ⭐ if you find the library useful!

@@ -122,3 +122,20 @@ impl From<u32> for Opcode {
         }
     }
 }
+impl std::fmt::Display for Opcode {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match self {
+            Opcode::Handshake => write!(f, "Handshake"),
+            Opcode::Frame => write!(f, "Frame"),
+            Opcode::Close => write!(f, "Close"),
+            Opcode::Ping => write!(f, "Ping"),
+            Opcode::Pong => write!(f, "Pong"),
+            Opcode::Unknown(n) => write!(f, "Unknown({})", n),
+        }
+    }
+}
+impl From<Opcode> for String {
+    fn from(opcode: Opcode) -> Self {
+        opcode.to_string()
+    }
+}

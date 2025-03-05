@@ -1,21 +1,15 @@
-use discord_ipc::{
+use discordipc::{
     activity::{Activity, Button, Secrets, Timestamps},
     packet::{Incoming, Packet},
     Client, Result,
 };
 
 fn main() -> Result<()> {
-    // === Setup ===
-
-    // Build your client instance (with your own application ID)
-    // You can create one in https://discord.com/developers/applications
-    let mut client = Client::new("1040989713202417714");
+    let client = Client::new("1040989713202417714");
 
     // Listen to "READY" event
     client.on("READY", |client, _packet| {
-        // The "READY" event is triggered when the client has successfully connected to Discord
-        // and is ready to receive and send packets.
-        println!("Connected!");
+        println!("Connected");
 
         // === Creating an activity ===
 
@@ -44,19 +38,28 @@ fn main() -> Result<()> {
         };
         // Note that this method is more susceptible to errors as it skips structural checks.
 
-        // === Build a packet ===
+        // === Build the packet ===
         let nonce = Packet::generate_nonce(); // Unique nonce for indentifying the packet exchange
-                                              // You must listen to this nonce to receive answers
 
-        // Build the activity packet by using Packet::new_activity()
-        let packet = Packet::new_activity(Some(&activity), Some(&nonce));
+        // You can manually build the activity packet with Packet::new()
+        // or you can use Packet::new_activity()
+        let activity_packet = Packet::new_activity(Some(&activity), Some(&nonce));
 
-        // Listen for a response
-        client.on(nonce, |_, packet| {
+        // === Listen for a response ===
+        client.on(nonce, |client, packet| {
+            // Setting up an activity is an operation that could fail,
+            // so the packet payload may contain a success or an error.
             // You can use packet.filter() to automatically search for errors in its payload.
             match packet.filter() {
                 Incoming::Success(_packet) => {
                     println!("Activity has been set!");
+
+                    std::thread::sleep(std::time::Duration::from_secs(10));
+
+                    if let Err(e) = client.send(Packet::new_activity(None, None)) {
+                        eprintln!("Couldn't send packet: {}", e)
+                    };
+                    println!("Activity cleared!");
                 }
                 Incoming::Failure(_packet, err_message) => {
                     println!("Couldn't set activity due to error: {:?}", err_message);
@@ -65,25 +68,17 @@ fn main() -> Result<()> {
         });
 
         // Once you set up the listener, you can now send the activity packet.
-        if let Err(e) = client.send(packet) {
-            eprintln!("{}", e);
+        if let Err(e) = client.send(activity_packet) {
+            eprintln!("Couldn't send packet: {}", e)
         };
-        // When a response is received, the listener will be triggered.
     });
 
     // Try to connect
     client.connect()?;
 
-    std::thread::sleep(std::time::Duration::from_secs(15));
+    std::io::stdin().read_line(&mut String::new()).unwrap();
 
-    // Clear the activity
-    let packet = Packet::new_activity(None, None);
-    client.send(packet)?;
-    println!("Activity cleared!");
-
-    std::thread::sleep(std::time::Duration::from_secs(5));
-
-    client.disconnect().ok();
+    client.disconnect()?;
 
     Ok(())
 }
