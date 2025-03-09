@@ -17,7 +17,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     client.on("READY", |client, _packet| {
         println!("Connected");
         // You will receive as arguments a reference to the client instance you created and the incoming Discord packet.
-
         // Once the client is connected, you can start interacting with Discord's IPC.
 
         // === Build a packet ===
@@ -28,15 +27,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let opcode = Opcode::Ping;
         // The payload contains the command data in JSON format in addition to a
         // unique nonce for indentifying the packet exchange.
-        // You must listen to this nonce to receive a response
+        // The payload of a ping packet is optional, you can send an empty string if you want.
+        // You can listen to the opcode (4)Pong to handle the response
+        // or you can include a "nonce" field in the payload.
         let nonce = Packet::generate_nonce();
         let payload = json!({
             "nonce": nonce,
             "example_field": "ping"
         });
 
-        // The payload of a Ping packet is optional, you can send an empty string if you want
-        // However, you must include the "nonce" field if you want to handle the response
         let ping = Packet::new(opcode, payload);
 
         // === Listen for a response ===

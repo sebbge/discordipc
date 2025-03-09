@@ -38,8 +38,7 @@ impl Activity {
     ///     .state("In Lobby");
     /// ```
     ///
-    /// With more complex methods:
-    ///
+    /// Or:
     /// ```rust
     /// use discordipc::activity::{Activity, ActivityType, Button, Party, Timestamps};
     ///
@@ -51,10 +50,6 @@ impl Activity {
     ///     .button(Button::new("Join", "https://example.com/join"))
     ///     .party(Party::new().id("party_id").size([5, 8])); // 5/8 members
     /// ```
-    ///
-    /// ## Returns
-    ///
-    /// A new instance of [`Activity`] with default values.
     pub fn new() -> Self {
         Self::default()
     }
@@ -109,10 +104,10 @@ impl Activity {
     /// Each image can optionally have a tooltip text that appears when hovered.
     ///
     /// ## Preview
-    /// ![Example](../docs/assets.png) //TODO
+    /// ![Example](../docs/example_assets.png) //TODO
     ///
     /// ## Parameters
-    /// - `assets`: The assets to be added to the activity. See[`Assets`]
+    /// - `assets`: The [Assets] to be added to the activity.
     ///
     /// ## Examples
     ///  Small image:
@@ -125,6 +120,7 @@ impl Activity {
     ///         // Without large image, it uses the app logo by default.
     ///         .small_image("small_image_key", Some("Small Image Tooltip")));
     /// ```
+    ///
     /// Both:
     /// ```rust
     /// use discordipc::activity::{Activity, Assets};
@@ -142,13 +138,13 @@ impl Activity {
 
     /// Adds a button to the activity.
     ///
-    /// ### Note
+    /// ## Note
     /// Discord allows up to two buttons to show in the activity, adding a third button wouldn't do anything.
     ///
     /// Additionally, any existing secrets will be cleared, as secrets cannot currently be sent with buttons.
     ///
     /// ## Parameters
-    /// - `button`: The button to be added. See[`Button`]
+    /// - `button`: The [Button] to be added.
     ///
     /// ## Example
     /// ```rust
@@ -159,7 +155,8 @@ impl Activity {
     ///     .button(Button::new("First Button", "https://example.com"))
     ///     .button(Button::new("Second Button", "https://example.com"));
     /// ```
-    /// ## Example preview
+    /// **Example preview**
+    ///
     /// ![Example](../docs/buttons.png)
     pub fn button(mut self, button: Button) -> Self {
         if let Some(ref mut buttons) = self.buttons {
@@ -197,7 +194,8 @@ impl Activity {
     ///     .state("In Game")
     ///     .party(Party::new().id("some_id").size([1, 5])); // 1 of 5 members
     /// ```
-    /// ## Example preview
+    /// **Example preview**
+    ///
     /// ![Example](../docs/party.png)
     pub fn party(mut self, party: Party) -> Self {
         self.party = Some(party);

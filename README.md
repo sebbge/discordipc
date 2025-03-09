@@ -53,27 +53,5 @@ Replace `example_name` with the name of the example file you wish to try.
 
 ## 🤝 Contributing
 This is a small project and all contributions are widely appreciated! Any help whether it's improving the documentation, fixing bugs, adding new features, or sharing ideas is welcome. Here's how you can contribute:
-
-### How to Contribute
-1. **Fork the repository**: Start by forking the repository to your GitHub account.
-2. **Clone the repository**: Clone your fork to your local machine.
-    ```shell
-    git clone https://github.com/<your-username>/<repository>.git
-    cd <repository>
-    ```
-3. **Make changes**: Create a new branch, then implement your improvements or fixes.
-   ```bash
-   git checkout -b your-branch-name
-   ```
-4. **Commit changes**: When you're ready, commit your changes with a clear message.
-   ```bash
-    git commit -m "Describe your changes"
-   ```
-5. **Push your modifications**: Push your changes to your fork's branch.
-   ```bash
-   git push origin your-branch-name
-   ```
-6. **Submit a Pull Request**: Lastly, open a pull request with an explanation of your changes.
-
 # 
-### Don’t forget to leave a ⭐ if you find the library useful!
+#### Don’t forget to leave a ⭐ if you find the library useful!

@@ -1,17 +1,16 @@
 use discordipc::{
-    activity::{Activity, Button, Secrets, Timestamps},
-    packet::{Incoming, Packet},
+    activity::{Activity, Button, Timestamps},
+    packet::{Packet, Response},
     Client, Result,
 };
 
 fn main() -> Result<()> {
     let client = Client::new("1040989713202417714");
 
-    // Listen to "READY" event
     client.on("READY", |client, _packet| {
         println!("Connected");
 
-        // === Creating an activity ===
+        // === Create an activity ===
 
         // You can create activities this way... (recomended)
         let activity = Activity::new()
@@ -29,11 +28,6 @@ fn main() -> Result<()> {
                 label: "Get started!".to_string(),
                 url: "https://rustup.rs/".to_string(),
             }]),
-            secrets: Some(Secrets {
-                join: Some("join_secret".to_string()),
-                spectate: Some("spectate_secret".to_string()),
-                match_: Some("match_secret".to_string()),
-            }),
             ..Activity::default()
         };
         // Note that this method is more susceptible to errors as it skips structural checks.
@@ -46,12 +40,12 @@ fn main() -> Result<()> {
         let activity_packet = Packet::new_activity(Some(&activity), Some(&nonce));
 
         // === Listen for a response ===
-        client.on(nonce, |client, packet| {
+        client.once(nonce, |client, packet| {
             // Setting up an activity is an operation that could fail,
             // so the packet payload may contain a success or an error.
             // You can use packet.filter() to automatically search for errors in its payload.
             match packet.filter() {
-                Incoming::Success(_packet) => {
+                Response::Success(_packet) => {
                     println!("Activity has been set!");
 
                     std::thread::sleep(std::time::Duration::from_secs(10));
@@ -61,7 +55,7 @@ fn main() -> Result<()> {
                     };
                     println!("Activity cleared!");
                 }
-                Incoming::Failure(_packet, err_message) => {
+                Response::Failure(_packet, err_message) => {
                     println!("Couldn't set activity due to error: {:?}", err_message);
                 }
             }

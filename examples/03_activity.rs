@@ -1,15 +1,12 @@
 use discordipc::{
     activity::{Activity, ActivityType, Button, Party, Timestamps},
-    packet::{Opcode, Packet},
+    packet::Packet,
+    Client,
 };
 
-fn main() -> discordipc::Result<()> {
-    let client = discordipc::Client::new("1040989713202417714");
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = Client::new("1040989713202417714");
 
-    let received = client.connect_and_wait()?;
-    println!("received: {:#?}", received);
-
-    return Ok(());
     client.on("READY", |client, _| {
         let activity = Activity::new()
             .kind(ActivityType::Watching)

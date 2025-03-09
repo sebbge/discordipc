@@ -20,7 +20,6 @@ impl Pipe {
     /// The implementation is different depending on the platform and the installation method
     ///
     /// ## Errors
-    /// This function returns an error in the following cases:
     /// - **NoAvailablePipes**: No valid IPC pipe or socket was found.
     pub fn open(&mut self) -> Result<()> {
         #[cfg(windows)]
@@ -64,26 +63,22 @@ impl Pipe {
     /// Closes the Discord IPC pipe.
     ///
     /// ## Errors
-    /// This function returns an error in the following cases:
-    /// - **NoPipe**: No active IPC connection exists.
-    /// - **IoError**: An I/O error occurred while flushing or shutting down the connection.
-    ///
+    /// - **NoPipe**: No active IPC pipe exists.
+    /// - **IoError**: An I/O error occurred while flushing or shutting down the pipe.
     pub fn close(&mut self) -> Result<()> {
         let mut pipe = self.0.take().ok_or(Error::NoPipe)?;
 
         pipe.flush()?;
         #[cfg(unix)]
         pipe.shutdown(Shutdown::Both)?;
-        drop(pipe);
 
         Ok(())
     }
 
-    /// Sends a previously constructed packet to the active IPC pipe.
+    /// Sends a packet to the active IPC pipe.
     ///
     /// ## Errors
-    /// This function returns an error in the following cases:
-    /// - **NoPipe**: No active IPC connection exists.
+    /// - **NoPipe**: No active IPC pipe exists.
     /// - **IoError**: An I/O error occurred while writing to the pipe.
     pub fn send(&mut self, packet: Packet) -> Result<()> {
         let pipe = self.0.as_mut().ok_or(Error::NoPipe)?;
@@ -91,7 +86,7 @@ impl Pipe {
         let payload = packet.payload.to_string();
         let payload_len = payload.len() as u32;
 
-        let opcode: u32 = packet.opcode.into();
+        let opcode = packet.opcode as u32;
 
         let mut header = [0u8; 8];
         header[..4].copy_from_slice(&opcode.to_le_bytes());
@@ -104,12 +99,12 @@ impl Pipe {
         Ok(())
     }
 
-    /// Receives and decodes a packet from the Discord IPC connection.
+    /// Receives and decodes a packet from the pipe.
     ///
     /// ## Errors
-    /// This function returns an error in the following cases:
-    /// - **NoPipe**: No active IPC connection exists.
+    /// - **NoPipe**: No active IPC pipe exists.
     /// - **IoError**: An I/O error occurred while reading from the pipe.
+    ///     - **WouldBlock**: No data available to read at the moment.
     /// - **DecodeError**: The response is malformed, incomplete, or cannot be decoded.
     pub fn try_receive(&mut self) -> Result<Packet> {
         let mut header = [0u8; 8];
@@ -126,28 +121,28 @@ impl Pipe {
         let payload = serde_json::from_str::<Value>(&payload_str)
             .map_err(|e| Error::DecodeError(format!("Invalid JSON received: {}", e)))?;
 
-        Ok(Packet::new(Opcode::from(opcode), payload))
+        Ok(Packet::new(Opcode::try_from(opcode)?, payload))
     }
 
     /// Attempts to read exactly the specified number of bytes from the IPC pipe.
     ///
-    /// This function reads data from the pipe into the provided buffer until the entire buffer is filled,
-    /// or an error occurs. It ensures that the exact number of bytes are read, and if there is not enough data
-    /// or if the pipe is closed, it will return an error.
+    /// This function reads data from the pipe into the provided buffer until the entire buffer is filled.
+    /// If there is not enough data or if the pipe is closed, it will return an error.
     ///
     /// ## Errors
     /// This function returns an error in the following cases:
-    /// - **NoPipe**: No active IPC connection exists.
+    /// - **NoPipe**: No active IPC pipe exists.
     /// - **IoError**: An I/O error occurred while reading from the pipe.
     ///     - **WouldBlock**: No data available to read at the moment.
     fn try_read_exact(&mut self, buf: &mut [u8]) -> Result<()> {
         let pipe = self.0.as_mut().ok_or(Error::NoPipe)?;
 
-        #[cfg(windows)]
+        #[cfg(windows)] // Avoids blocking while waiting for data on Windows.
+        // On unix, the pipe is already opened in `non_blocking` mode.
         if pipe.metadata()?.len() == 0 {
             return Err(Error::IoError(std::io::Error::new(
                 std::io::ErrorKind::WouldBlock,
-                "Pipe length is 0",
+                "No data available",
             )));
         };
 

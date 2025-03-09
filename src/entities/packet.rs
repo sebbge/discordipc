@@ -3,17 +3,23 @@ use serde_json::{json, Value};
 
 const MAX_PAYLOAD_SIZE: u32 = 2048; //2KB
 
-pub enum Incoming {
+pub enum Response {
     Success(Packet),
     Failure(Packet, String),
 }
 
+/// Represents a Discord IPC message packet.
 #[derive(Debug, Clone)]
 pub struct Packet {
     pub opcode: Opcode,
     pub payload: Value,
 }
 impl Packet {
+    /// Creates a new packet with the given opcode and payload.
+    ///
+    /// ## Arguments
+    /// - `opcode`: The [Opcode] for the packet.
+    /// - `payload`: Data that can be converted into a JSON `Value`.
     pub fn new(opcode: Opcode, payload: impl Into<Value>) -> Self {
         Self {
             opcode,
@@ -21,10 +27,11 @@ impl Packet {
         }
     }
 
-    pub fn generate_nonce() -> String {
-        uuid::Uuid::new_v4().to_string()
-    }
-
+    /// Creates a new activity packet for Discord IPC.
+    ///
+    /// ## Arguments
+    /// - `activity`: Optional [Activity]. Pass `None` to clear.
+    /// - `nonce`: Optional nonce string.
     pub fn new_activity(activity: Option<&Activity>, nonce: Option<&str>) -> Self {
         let activity = json!({
             "cmd": "SET_ACTIVITY",
@@ -36,6 +43,11 @@ impl Packet {
         });
 
         Self::new(Opcode::Frame, activity)
+    }
+
+    /// Generates a unique nonce using UUID v4.
+    pub fn generate_nonce() -> String {
+        uuid::Uuid::new_v4().to_string()
     }
 
     /// Decodes a Discord IPC response header.
@@ -66,7 +78,11 @@ impl Packet {
     }
 
     /// Checks for errors in a Discord IPC response payload.
-    pub fn filter(self) -> Incoming {
+    ///
+    /// ## Returns
+    /// - `Response::Success(Packet)` if no error is found.
+    /// - `Response::Failure(Packet, String)` if there is an error.
+    pub fn filter(self) -> Response {
         let get_err_message = |v: &Value| -> Option<String> {
             let code = v.get("code")?;
             let message = v.get("message")?;
@@ -76,49 +92,39 @@ impl Packet {
         if self.payload.get("evt") == Some(&Value::from("ERROR")) {
             if let Some(data) = self.payload.get("data") {
                 if let Some(error_message) = get_err_message(data) {
-                    return Incoming::Failure(self, error_message);
+                    return Response::Failure(self, error_message);
                 }
             }
         }
 
         if let Some(error_message) = get_err_message(&self.payload) {
-            return Incoming::Failure(self, error_message);
+            return Response::Failure(self, error_message);
         }
 
-        Incoming::Success(self)
+        Response::Success(self)
     }
 }
 
+/// Represents the different opcodes used in Discord IPC communication.
 #[derive(Debug, Clone)]
+#[repr(u32)]
 pub enum Opcode {
-    Handshake,
-    Frame,
-    Close,
-    Ping,
-    Pong,
-    Unknown(u32),
+    Handshake = 0,
+    Frame = 1,
+    Close = 2,
+    Ping = 3,
+    Pong = 4,
 }
-impl From<Opcode> for u32 {
-    fn from(opcode: Opcode) -> u32 {
-        match opcode {
-            Opcode::Handshake => 0,
-            Opcode::Frame => 1,
-            Opcode::Close => 2,
-            Opcode::Ping => 3,
-            Opcode::Pong => 4,
-            Opcode::Unknown(n) => n,
-        }
-    }
-}
-impl From<u32> for Opcode {
-    fn from(n: u32) -> Opcode {
-        match n {
-            0 => Opcode::Handshake,
-            1 => Opcode::Frame,
-            2 => Opcode::Close,
-            3 => Opcode::Ping,
-            4 => Opcode::Pong,
-            other => Opcode::Unknown(other),
+impl TryFrom<u32> for Opcode {
+    type Error = Error;
+    fn try_from(value: u32) -> Result<Self> {
+        match value {
+            0 => Ok(Opcode::Handshake),
+            1 => Ok(Opcode::Frame),
+            2 => Ok(Opcode::Close),
+            3 => Ok(Opcode::Ping),
+            4 => Ok(Opcode::Pong),
+            op => Err(Error::DecodeError(format!("Unknown opcode: {}", op))),
         }
     }
 }
@@ -130,7 +136,6 @@ impl std::fmt::Display for Opcode {
             Opcode::Close => write!(f, "Close"),
             Opcode::Ping => write!(f, "Ping"),
             Opcode::Pong => write!(f, "Pong"),
-            Opcode::Unknown(n) => write!(f, "Unknown({})", n),
         }
     }
 }
