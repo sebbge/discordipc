@@ -9,7 +9,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Build your client instance (with your own application ID)
     // You can create one in https://discord.com/developers/applications
-    let client = Client::new("<application_id>"); //<application_id>
+    let client = Client::new("<application_id>");
 
     // Listen to "READY" event
     // The "READY" event is triggered when the client has successfully connected to Discord
@@ -22,12 +22,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // === Build a packet ===
         // A packet is built from an opcode and a payload.
         // The opcode establishes the kind of operation to be performed
-        // The most common opcodes are (1)Frame and (3)Ping
+        // The most common opcodes are Opcode::Frame (1) and Opcode::Ping (3).
         // Frame is used for most operations, while Ping is only used to ping Discord.
         let opcode = Opcode::Ping;
         // The payload contains the command data in JSON format in addition to a
-        // unique nonce for indentifying the packet exchange.
-        // The payload of a ping packet is optional, you can send an empty string if you want.
+        // unique nonce for identifying the packet exchange.
+        // The payload of a ping packet is optional; you can send an empty value if you prefer.
         // You can listen to the opcode (4)Pong to handle the response
         // or you can include a "nonce" field in the payload.
         let nonce = Packet::generate_nonce();
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             // If you receive this, the ping was successful.
             println!("Pong!");
             // The received packet has the opcode (4)Pong and has the same payload as the one sent before.
-            println!("{:#?}", packet);
+            println!("{}", packet);
         });
 
         // === Send the packet ===

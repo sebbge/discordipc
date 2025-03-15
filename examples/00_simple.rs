@@ -11,13 +11,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // `connect_and_wait()` is a blocking method that sends a connection request,
     // waits for a direct response, and returns the response packet.
-    let connection_response = client.connect_and_wait()?.filter()?;
+    let connection_response = client.connect_and_wait()?;
 
     // You can use `filter()` in any packet to search for an error response.
     match connection_response.filter() {
         Ok(_packet) => println!("Connected"),
         Err(e) => {
-            eprintln!("Couldn't connect to Discord: {}", e.message);
+            eprintln!("Couldn't connect to Discord: {}", e);
             return Ok(());
         }
     }
@@ -26,7 +26,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let activity = Activity::new().details("Simple activity");
 
     // Build an activity packet.
-    // The first argument can be either `Some(&activity)` to set an activity, or `None` to clear it.
+    // Pass Some(&activity) to set an activity or None to clear it.
     // The second argument is a nonce used to identify a packet exchange, but it's not needed here,
     // since `send_and_wait()` already waits for a direct response.
     let packet = Packet::new_activity(Some(&activity), None);
@@ -34,7 +34,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // You can use `filter()` in `send_and_wait()` as it returns a packet
     match client.send_and_wait(packet)?.filter() {
         Ok(_packet) => println!("Activity has been set!"),
-        Err(e) => eprintln!("Couldn't set activity: {}", e.message),
+        Err(e) => eprintln!("Couldn't set activity: {}", e),
     };
 
     std::thread::sleep(std::time::Duration::from_secs(10));
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let packet = Packet::new_activity(None, None);
     match client.send_and_wait(packet)?.filter() {
         Ok(_packet) => println!("Activity has been cleared!"),
-        Err(e) => eprintln!("Couldn't clear activity: {}", e.message),
+        Err(e) => eprintln!("Couldn't clear activity: {}", e),
     };
 
     std::thread::sleep(std::time::Duration::from_secs(3));

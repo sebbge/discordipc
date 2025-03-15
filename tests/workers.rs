@@ -32,7 +32,7 @@ fn main() -> Result<()> {
                 };
                 println!("Activity cleared!");
             }
-            Err(e) => println!("Couldn't set activity due to error: {:?}", e.message),
+            Err(e) => println!("Couldn't set activity due to error: {}", e),
         });
 
         if let Err(e) = client.send(activity_packet) {

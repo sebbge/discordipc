@@ -79,7 +79,9 @@ impl Packet {
     ///
     /// ## Returns
     /// - `Ok(Packet)` if no error is found.
-    /// - `Err((Packet, String))` if there is an error.
+    /// - `Err(BadResponseError)` if there is an error.
+    ///
+    /// See [BadResponseError]
     pub fn filter(self) -> std::result::Result<Packet, BadResponseError> {
         let get_err_message = |v: &Value| -> Option<String> {
             let code = v.get("code")?;

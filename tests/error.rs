@@ -21,8 +21,8 @@ fn main() -> Result<()> {
         let bad_packet = Packet::new_activity(Some(&bad_activity), None);
 
         client.on(Opcode::Frame, |_, packet| match packet.filter() {
-            Ok(packet) => println!("Success: {:#?}\n", packet),
-            Err(e) => println!("Failure: {:#?}\n", e.message),
+            Ok(packet) => println!("Success: {}\n", packet),
+            Err(e) => println!("Failure: {}\n", e),
         });
 
         client.send(packet).unwrap();

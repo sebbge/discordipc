@@ -26,6 +26,11 @@ pub enum Error {
     BadResponse(Packet, String),
 }
 
+/// Represents a bad response from Discord.
+///
+/// ## Fields
+/// - `packet`: The packet with an erroneous payload.
+/// - `message`: The error message extracted from the erroneous payload.
 #[derive(Error, Serialize, Debug)]
 #[error("Bad response: {message}")]
 pub struct BadResponseError {

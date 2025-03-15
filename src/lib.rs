@@ -69,7 +69,7 @@ impl Client<InnerClient> {
     ///
     ///     match client.connect_and_wait()?.filter() {
     ///         Ok(_) => println!("Connected"),
-    ///         Err(e) => eprintln!("Couldn't connect: {}", e.message),
+    ///         Err(e) => eprintln!("Couldn't connect: {}", e),
     ///     };
     ///
     ///     Ok(())
@@ -156,7 +156,7 @@ impl Client<Arc<InnerClient>> {
     ///
     ///     match client.connect_and_wait()?.filter() {
     ///         Ok(_) => println!("Connected"),
-    ///         Err(e) => eprintln!("Couldn't connect: {}", e.message),
+    ///         Err(e) => eprintln!("Couldn't connect: {}", e),
     ///     };
     ///
     ///     Ok(())

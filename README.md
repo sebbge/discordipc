@@ -12,7 +12,7 @@
 Add the following to your `Cargo.toml`:
 ```toml
 [dependencies]
-discordipc = "0.1.0"
+discordipc = "0.1.1"
 ```  
 Or run:
 ```shell
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     match client.send_and_wait(activity_packet)?.filter() {
         Ok(_packet) => println!("Activity has been set!"),
-        Err(e) => println!("Couldn't set activity: {}", e.message),
+        Err(e) => println!("Couldn't set activity: {}", e),
     }
 
     println!("Press ENTER to exit...");

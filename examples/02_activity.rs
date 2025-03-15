@@ -12,7 +12,7 @@ fn main() -> Result<()> {
 
         // === Create an activity ===
 
-        // You can create activities this way... (recomended)
+        // You can create activities this way... (recommended)
         let activity = Activity::new()
             .details("In Workspace: test")
             .state("Dealing with proc-macros")
@@ -33,7 +33,7 @@ fn main() -> Result<()> {
         // Note that this method is more susceptible to errors as it skips structural checks.
 
         // === Build the packet ===
-        let nonce = Packet::generate_nonce(); // Unique nonce for indentifying the packet exchange
+        let nonce = Packet::generate_nonce(); // Unique nonce for identifying the packet exchange
 
         // You can manually build the activity packet with Packet::new()
         // or you can use Packet::new_activity()
@@ -55,7 +55,7 @@ fn main() -> Result<()> {
                     };
                     println!("Activity cleared!");
                 }
-                Err(e) => println!("Couldn't set activity: {}", e.message),
+                Err(e) => println!("Couldn't set activity: {}", e),
             }
         });
 
