@@ -9,7 +9,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Build your client instance (with your own application ID)
     // You can create one in https://discord.com/developers/applications
-    let client = Client::new("1040989713202417714"); //<application_id>
+    let client = Client::new("<application_id>"); //<application_id>
 
     // Listen to "READY" event
     // The "READY" event is triggered when the client has successfully connected to Discord
@@ -56,10 +56,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Try to connect
     client.connect()?;
-
     std::io::stdin().read_line(&mut String::new()).unwrap();
-
     client.disconnect()?;
+    println!("Disconnected");
 
     Ok(())
 }

@@ -1,11 +1,11 @@
 use discordipc::{
     activity::{Activity, Button, Timestamps},
-    packet::{Packet, Response},
+    packet::Packet,
     Client, Result,
 };
 
 fn main() -> Result<()> {
-    let client = Client::new("1040989713202417714");
+    let client = Client::new("<application_id>");
 
     client.on("READY", |client, _packet| {
         println!("Connected");
@@ -45,7 +45,7 @@ fn main() -> Result<()> {
             // so the packet payload may contain a success or an error.
             // You can use packet.filter() to automatically search for errors in its payload.
             match packet.filter() {
-                Response::Success(_packet) => {
+                Ok(_packet) => {
                     println!("Activity has been set!");
 
                     std::thread::sleep(std::time::Duration::from_secs(10));
@@ -55,9 +55,7 @@ fn main() -> Result<()> {
                     };
                     println!("Activity cleared!");
                 }
-                Response::Failure(_packet, err_message) => {
-                    println!("Couldn't set activity due to error: {:?}", err_message);
-                }
+                Err(e) => println!("Couldn't set activity: {}", e.message),
             }
         });
 
@@ -69,10 +67,9 @@ fn main() -> Result<()> {
 
     // Try to connect
     client.connect()?;
-
     std::io::stdin().read_line(&mut String::new()).unwrap();
-
     client.disconnect()?;
+    println!("Disconnected");
 
     Ok(())
 }

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 mod client;
 mod entities;
 mod error;
@@ -5,7 +7,7 @@ mod error;
 pub use client::InnerClient;
 pub use entities::activity;
 pub use entities::packet;
-pub use error::Error;
+pub use error::{BadResponseError, Error};
 pub type Result<T> = std::result::Result<T, Error>;
 
 use client::CallbackFn;
@@ -60,18 +62,14 @@ impl Client<InnerClient> {
     ///
     /// ## Example
     /// ```rust
-    /// use discordipc::{Client, packet::Response};
+    /// use discordipc::Client;
     ///
     /// fn main() -> Result<(), Box<dyn std::error::Error>> {
     ///     let client = Client::new("<application_id>");
     ///
     ///     match client.connect_and_wait()?.filter() {
-    ///         Response::Success(_) => {
-    ///             println!("Connected");
-    ///         },
-    ///         Response::Failure(_, err_message) => {
-    ///             eprintln!("Couldn't connect: {}", err_message);
-    ///         }
+    ///         Ok(_) => println!("Connected"),
+    ///         Err(e) => eprintln!("Couldn't connect: {}", e.message),
     ///     };
     ///
     ///     Ok(())
@@ -129,9 +127,8 @@ impl Client<Arc<InnerClient>> {
     ///
     /// fn main() -> Result<(), Box<dyn std::error::Error>> {
     ///     let client = Client::new("<application_id>");
-    ///
     ///     client.on("READY", |_, _| {
-    ///         println!("Connected")    
+    ///         println!("Connected");
     ///     });
     ///     client.connect()?;
     ///
@@ -152,18 +149,14 @@ impl Client<Arc<InnerClient>> {
     ///
     /// ## Example
     /// ```rust
-    /// use discordipc::{Client, packet::Response};
+    /// use discordipc::Client;
     ///
     /// fn main() -> Result<(), Box<dyn std::error::Error>> {
     ///     let client = Client::new("<application_id>");
     ///
     ///     match client.connect_and_wait()?.filter() {
-    ///         Response::Success(_) => {
-    ///             println!("Connected");
-    ///         },
-    ///         Response::Failure(_, err_message) => {
-    ///             eprintln!("Couldn't connect: {}", err_message);
-    ///         }
+    ///         Ok(_) => println!("Connected"),
+    ///         Err(e) => eprintln!("Couldn't connect: {}", e.message),
     ///     };
     ///
     ///     Ok(())
@@ -228,16 +221,14 @@ impl Client<Arc<InnerClient>> {
     /// fn main() -> Result<(), Box<dyn std::error::Error>> {
     ///     let client = Client::new("<application_id>");
     ///
-    ///     client.on("READY", |client, packet| {
-    ///         println!("Connected");    
-    ///         client.send(Packet::new(Opcode::Ping, "")); // Send a ping
+    ///     client.on("READY", |client, _packet| {
+    ///         println!("Connected");
+    ///         client.send(Packet::new(Opcode::Ping, "")).unwrap(); // Send a ping
     ///     });
     ///
-    ///     client.on(Opcode::Pong, |_, _| {
-    ///         println!("Pong!");    
-    ///     });
+    ///     client.on(Opcode::Pong, |_, _| println!("Pong!"));
     ///
-    ///     client.connect()?;
+    ///     client.connect_and_wait()?.filter()?;
     ///
     ///     Ok(())
     /// }
@@ -264,7 +255,7 @@ impl Client<Arc<InnerClient>> {
     ///
     /// ## Example
     /// ```rust
-    /// use discordipc::{Client, packet::{Opcode, Packet}, activity::Activity};
+    /// use discordipc::{activity::Activity, packet::Packet, Client};
     ///
     /// fn main() -> Result<(), Box<dyn std::error::Error>> {
     ///     let client = Client::new("<application_id>");
@@ -274,10 +265,12 @@ impl Client<Arc<InnerClient>> {
     ///         let nonce = Packet::generate_nonce();
     ///         let packet = Packet::new_activity(Some(&initial_activity), Some(&nonce));
     ///
-    ///         client.once(nonce, |_, response| {
+    ///         client.once(nonce, |_, _response| {
     ///             // This callback will be triggered only once
-    ///             println!("Activity set");
+    ///             println!("Activity sent");
     ///         });
+    ///
+    ///         client.send(packet).unwrap();
     ///     });
     ///
     ///     client.connect()?;

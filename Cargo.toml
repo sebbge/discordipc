@@ -1,16 +1,19 @@
 [package]
 name = "discordipc"
 version = "0.1.0"
-authors = ["bllexz"]
+authors = ["bllexz <bllexz.git@gmail.com>"]
 edition = "2021"
-license = "MIT"
+license = "MIT OR Apache-2.0"
 description = "A Rust crate that enables connection and interaction with Discord's IPC, allowing you to set custom activities for your project."
 repository = "https://github.com/bllexz/discordipc"
+documentation = "https://docs.rs/discordipc"
+keywords = ["discord", "rpc", "ipc", "rich-presence"]
+readme = "README.md"
 
 [dependencies]
-serde = { version = "1.0.218", features = ["derive"] }
+serde = { version = "1.0.219", features = ["derive"] }
 serde_json = "1.0.139"
 serde_with = "3.12.0"
 thiserror = "2.0.11"
 threadpool = "1.8.1"
-uuid = { version = "1.15.1", features = ["v4"] }
+uuid = { version = "1.16.0", features = ["v4"] }

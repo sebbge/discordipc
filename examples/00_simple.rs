@@ -2,30 +2,23 @@
 //! It does not rely on event listeners and provides a straightforward usage example.
 //! If you need more advanced usage with event listeners, check out the other examples.
 
-use discordipc::{
-    activity::Activity,
-    packet::{Packet, Response},
-    Client,
-};
+use discordipc::{activity::Activity, packet::Packet, Client};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // === Build a client ===
-
     // Build your client instance (with your own application ID)
     // You can create one in https://discord.com/developers/applications
-    let client = Client::new_simple("1040989713202417714");
+    let client = Client::new_simple("<application_id>");
 
     // `connect_and_wait()` is a blocking method that sends a connection request,
     // waits for a direct response, and returns the response packet.
-    let connection_response = client.connect_and_wait()?;
+    let connection_response = client.connect_and_wait()?.filter()?;
 
     // You can use `filter()` in any packet to search for an error response.
     match connection_response.filter() {
-        Response::Success(_packet) => {
-            println!("Connected")
-        }
-        Response::Failure(_packet, err_message) => {
-            eprintln!("Couldn't connect to Discord: {}", err_message)
+        Ok(_packet) => println!("Connected"),
+        Err(e) => {
+            eprintln!("Couldn't connect to Discord: {}", e.message);
+            return Ok(());
         }
     }
 
@@ -40,12 +33,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // You can use `filter()` in `send_and_wait()` as it returns a packet
     match client.send_and_wait(packet)?.filter() {
-        Response::Success(_packet) => {
-            println!("Activity has been set!")
-        }
-        Response::Failure(_packet, err_message) => {
-            eprintln!("Couldn't set activity: {}", err_message)
-        }
+        Ok(_packet) => println!("Activity has been set!"),
+        Err(e) => eprintln!("Couldn't set activity: {}", e.message),
     };
 
     std::thread::sleep(std::time::Duration::from_secs(10));
@@ -53,16 +42,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // === Clear the activity ===
     let packet = Packet::new_activity(None, None);
     match client.send_and_wait(packet)?.filter() {
-        Response::Success(_packet) => {
-            println!("Activity has been cleared!")
-        }
-        Response::Failure(_packet, err_message) => {
-            eprintln!("Couldn't clear activity: {}", err_message)
-        }
+        Ok(_packet) => println!("Activity has been cleared!"),
+        Err(e) => eprintln!("Couldn't clear activity: {}", e.message),
     };
 
-    std::io::stdin().read_line(&mut String::new()).unwrap();
-
+    std::thread::sleep(std::time::Duration::from_secs(3));
     client.disconnect()?;
     println!("Disconnected");
 

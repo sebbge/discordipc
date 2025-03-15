@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 use serde::Serialize;
 use serde_with::skip_serializing_none;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -70,8 +72,6 @@ impl Activity {
     /// ## Parameters
     /// - `details`: The details to be shown.
     ///
-    /// ## Preview:
-    /// ![preview](docs/example_statedetails.png)
     pub fn details(mut self, details: impl Into<String>) -> Self {
         self.details = Some(details.into());
         self
@@ -82,8 +82,6 @@ impl Activity {
     /// ## Parameters
     /// - `state`: The state to be shown.
     ///
-    /// ## Preview:
-    /// ![preview](docs/example_statedetails.png)
     pub fn state(mut self, state: impl Into<String>) -> Self {
         self.state = Some(state.into());
         self
@@ -102,9 +100,6 @@ impl Activity {
     ///
     /// You can set both a **large image** and a **small image**.  
     /// Each image can optionally have a tooltip text that appears when hovered.
-    ///
-    /// ## Preview
-    /// ![Example](../docs/example_assets.png) //TODO
     ///
     /// ## Parameters
     /// - `assets`: The [Assets] to be added to the activity.
@@ -155,9 +150,6 @@ impl Activity {
     ///     .button(Button::new("First Button", "https://example.com"))
     ///     .button(Button::new("Second Button", "https://example.com"));
     /// ```
-    /// **Example preview**
-    ///
-    /// ![Example](../docs/buttons.png)
     pub fn button(mut self, button: Button) -> Self {
         if let Some(ref mut buttons) = self.buttons {
             // there can only be up to 2 buttons
@@ -180,7 +172,7 @@ impl Activity {
     /// When a party is added, the `state` field of the activity will be used as the party's title.  
     ///
     /// - If `state` is `None`, no title will be displayed.  
-    /// - If **both** `state` and the party size are `None`, the party will not be shown at all.  //TODO: shows with party id?
+    /// - If **both** `state` and the party size are `None`, the party will not be shown at all.
     ///
     /// ## Parameters
     /// - `party`: The party to be added to the activity.
@@ -194,9 +186,6 @@ impl Activity {
     ///     .state("In Game")
     ///     .party(Party::new().id("some_id").size([1, 5])); // 1 of 5 members
     /// ```
-    /// **Example preview**
-    ///
-    /// ![Example](../docs/party.png)
     pub fn party(mut self, party: Party) -> Self {
         self.party = Some(party);
         self

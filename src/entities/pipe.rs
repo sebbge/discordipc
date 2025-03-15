@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 use crate::{
     packet::{Opcode, Packet},
     Error, Result,
@@ -8,7 +10,7 @@ use std::io::{Read, Write};
 #[cfg(windows)]
 use std::fs::{File, OpenOptions};
 #[cfg(unix)]
-use std::net::{os::unix::net::UnixStream, Shutdown};
+use std::{net::Shutdown, os::unix::net::UnixStream};
 #[cfg(windows)]
 pub struct Pipe(pub Option<File>);
 #[cfg(unix)]
@@ -147,25 +149,6 @@ impl Pipe {
         };
 
         pipe.read_exact(buf)?;
-
-        //TODO: test on linux
-        // let mut total_read = 0;
-        // while total_read < buf.len() {
-        //     match pipe.read(&mut buf[total_read..]) {
-        //         Ok(0) => {
-        //             return Err(Error::IoError(std::io::Error::new(
-        //                 std::io::ErrorKind::BrokenPipe,
-        //                 "The pipe was closed.",
-        //             )));
-        //         }
-        //         Ok(n) => {
-        //             total_read += n;
-        //         }
-        //         Err(e) => {
-        //             return Err(e.into());
-        //         }
-        //     }
-        // }
 
         Ok(())
     }

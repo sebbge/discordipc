@@ -1,15 +1,13 @@
-use crate::{activity::Activity, Error, Result};
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+use crate::{activity::Activity, BadResponseError, Error, Result};
+use serde::Serialize;
 use serde_json::{json, Value};
 
 const MAX_PAYLOAD_SIZE: u32 = 2048; //2KB
 
-pub enum Response {
-    Success(Packet),
-    Failure(Packet, String),
-}
-
 /// Represents a Discord IPC message packet.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct Packet {
     pub opcode: Opcode,
     pub payload: Value,
@@ -80,9 +78,9 @@ impl Packet {
     /// Checks for errors in a Discord IPC response payload.
     ///
     /// ## Returns
-    /// - `Response::Success(Packet)` if no error is found.
-    /// - `Response::Failure(Packet, String)` if there is an error.
-    pub fn filter(self) -> Response {
+    /// - `Ok(Packet)` if no error is found.
+    /// - `Err((Packet, String))` if there is an error.
+    pub fn filter(self) -> std::result::Result<Packet, BadResponseError> {
         let get_err_message = |v: &Value| -> Option<String> {
             let code = v.get("code")?;
             let message = v.get("message")?;
@@ -91,22 +89,33 @@ impl Packet {
 
         if self.payload.get("evt") == Some(&Value::from("ERROR")) {
             if let Some(data) = self.payload.get("data") {
-                if let Some(error_message) = get_err_message(data) {
-                    return Response::Failure(self, error_message);
+                if let Some(message) = get_err_message(data) {
+                    return Err(BadResponseError {
+                        packet: self,
+                        message,
+                    });
                 }
             }
         }
 
-        if let Some(error_message) = get_err_message(&self.payload) {
-            return Response::Failure(self, error_message);
+        if let Some(message) = get_err_message(&self.payload) {
+            return Err(BadResponseError {
+                packet: self,
+                message,
+            });
         }
 
-        Response::Success(self)
+        Ok(self)
+    }
+}
+impl std::fmt::Display for Packet {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "{:#?}", self)
     }
 }
 
 /// Represents the different opcodes used in Discord IPC communication.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 #[repr(u32)]
 pub enum Opcode {
     Handshake = 0,

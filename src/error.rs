@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+use crate::entities::packet::Packet;
 use serde::{Serialize, Serializer};
 use thiserror::Error;
 
@@ -18,8 +21,23 @@ pub enum Error {
         #[from]
         std::io::Error,
     ),
+
+    #[error("Bad response: {1}")]
+    BadResponse(Packet, String),
 }
 
+#[derive(Error, Serialize, Debug)]
+#[error("Bad response: {message}")]
+pub struct BadResponseError {
+    pub packet: Packet,
+    pub message: String,
+}
+
+impl From<BadResponseError> for Error {
+    fn from(e: BadResponseError) -> Self {
+        Error::BadResponse(e.packet, e.message)
+    }
+}
 fn io_err_to_string<S: Serializer>(e: &std::io::Error, ser: S) -> Result<S::Ok, S::Error> {
     ser.serialize_str(&e.to_string())
 }

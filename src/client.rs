@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 use crate::{
     entities::{
         packet::{Opcode, Packet},
@@ -44,17 +46,11 @@ impl InnerClient {
     /// Listens for incoming packets from the Discord IPC connection and handles them.
     /// This function spawns a thread that continuously checks for incoming data.
     fn listen(&self, client: Arc<InnerClient>) {
-        #[cfg(debug_assertions)]
-        println!("[📡] DiscordIPC is listening...");
-
         thread::spawn(move || loop {
             thread::sleep(Duration::from_millis(100));
 
             match client.pipe.lock().unwrap().try_receive() {
-                Ok(incoming_packet) => {
-                    println!("packet: {:#?}", &incoming_packet);
-                    client.handle(incoming_packet, Arc::clone(&client));
-                }
+                Ok(incoming_packet) => client.handle(incoming_packet, Arc::clone(&client)),
                 Err(e) => {
                     if let Error::IoError(io_err) = &e {
                         match io_err.kind() {
