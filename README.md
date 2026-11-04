@@ -1,25 +1,34 @@
 [![Crates.io](https://img.shields.io/crates/v/discordipc)](https://crates.io/crates/discordipc)
+[![Docs.rs](https://img.shields.io/docsrs/discordipc)](https://docs.rs/discordipc)
 ![License](https://img.shields.io/crates/l/discordipc)
-# Discord IPC  
-`discordipc` is a Rust library that enables connection and interaction with Discord's IPC, allowing you to set custom activities for your project.  
 
-## Features
-**Rich Presence**: Set custom activities, statuses, and more.  
-**Event listeners**: Handle Discord responses dynamically with event listeners.   
-**Custom Packets**: Extend functionality for advanced interactions.
+# Discord IPC
+
+`discordipc` is a Rust library that enables connection and interaction with Discord's IPC, allowing you to set custom activities for your project.
+
+![Rich Presence example](docs/example_party.png)
 
 ## Installation
-Add the following to your `Cargo.toml`:
-```toml
-[dependencies]
-discordipc = "0.1.1"
-```  
-Or run:
+
 ```shell
 cargo add discordipc
 ```
 
+## Features
+
+- **Rich Presence**: set custom activities, statuses, and more.
+- **Event listeners**: handle Discord responses with `on` / `once` callbacks.
+- **Custom packets**: send any IPC packet for advanced interactions.
+
+## Platform support
+
+| Platform | Transport |
+|---|---|
+| Windows | Named pipe `\\.\pipe\discord-ipc-{0..9}` |
+| Linux / macOS | Unix socket in `$XDG_RUNTIME_DIR` or `$TMPDIR` (Flatpak and Snap paths included) |
+
 ## Basic usage
+
 ```rust
 use discordipc::{activity::Activity, packet::Packet, Client};
 
@@ -46,14 +55,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 ## Examples
-All usage examples are located in the [examples](https://github.com/bllexz/discordipc/tree/main/examples) folder. You can run an example by executing:
+
+| Example | Shows |
+|---|---|
+| `00_simple` | Simple client: connect, set an activity, disconnect |
+| `01_basics` | Full client: `READY` event and building packets |
+| `02_activity` | Building a complete activity and sending it with a nonce |
+| `03_listener` | Recurring (`on`) vs one-time (`once`) callbacks |
+| `04_workers` | Running callbacks on several worker threads |
+| `05_error_response` | Handling error responses from Discord |
 
 ```shell
 cargo run --example <example_name>
 ```
-Replace `<example_name>` with the name of the example file you wish to try.
 
-## 🤝 Contributing
-This is a small project and all contributions are widely appreciated! Any help whether it's improving the documentation, fixing bugs, adding new features, or sharing ideas is welcome.  
-**Don’t forget to leave a ⭐ if you find the library useful!**
+## License
 
+Licensed under either of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
