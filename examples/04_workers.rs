@@ -4,7 +4,6 @@ use discordipc::{
     Client, Result,
 };
 
-#[test]
 fn main() -> Result<()> {
     let client = Client::new("<application_id>");
 

@@ -61,7 +61,7 @@ impl Client<InnerClient> {
     /// - **DecodeError**: The response is malformed, incomplete, or cannot be decoded.
     ///
     /// ## Example
-    /// ```rust
+    /// ```rust,no_run
     /// use discordipc::Client;
     ///
     /// fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -122,7 +122,7 @@ impl Client<Arc<InnerClient>> {
     /// - **IoError**: An I/O error occurred while sending data.
     ///
     /// ## Example
-    /// ```rust
+    /// ```rust,no_run
     /// use discordipc::Client;
     ///
     /// fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -148,7 +148,7 @@ impl Client<Arc<InnerClient>> {
     /// - **DecodeError**: The response is malformed, incomplete, or cannot be decoded.
     ///
     /// ## Example
-    /// ```rust
+    /// ```rust,no_run
     /// use discordipc::Client;
     ///
     /// fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -216,7 +216,7 @@ impl Client<Arc<InnerClient>> {
     /// If the callback `id` was already registered, it will overwrite the existing one.
     ///
     /// ## Example
-    /// ```rust
+    /// ```rust,no_run
     /// use discordipc::{Client, packet::{Opcode, Packet}};
     ///
     /// fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -255,7 +255,7 @@ impl Client<Arc<InnerClient>> {
     /// If the callback `id` was already registered, it will overwrite the existing one.
     ///
     /// ## Example
-    /// ```rust
+    /// ```rust,no_run
     /// use discordipc::{activity::Activity, packet::Packet, Client};
     ///
     /// fn main() -> Result<(), Box<dyn std::error::Error>> {

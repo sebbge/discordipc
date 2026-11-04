@@ -153,7 +153,7 @@ impl InnerClient {
     /// If the callback `id` was already registered, it will overwrite the existing one.
     ///
     /// ## Example
-    /// ```rust
+    /// ```rust,no_run
     /// use discordipc::{Client, packet::{Opcode, Packet}};
     ///
     /// fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -195,7 +195,7 @@ impl InnerClient {
     /// If the callback `id` was already registered, it will overwrite the existing one.
     ///
     /// ## Example
-    /// ```rust
+    /// ```rust,no_run
     /// use discordipc::{Client, packet::{Opcode, Packet}, activity::Activity};
     ///
     /// fn main() -> Result<(), Box<dyn std::error::Error>> {

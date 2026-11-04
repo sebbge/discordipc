@@ -4,8 +4,7 @@ use discordipc::{
 };
 use serde_json::json;
 
-#[test]
-fn test() -> Result<()> {
+fn main() -> Result<()> {
     let client = Client::new("<application_id>");
 
     client.on("READY", |client, _| {
