@@ -4,7 +4,7 @@ use crate::{activity::Activity, BadResponseError, Error, Result};
 use serde::Serialize;
 use serde_json::{json, Value};
 
-const MAX_PAYLOAD_SIZE: u32 = 2048; //2KB
+const MAX_PAYLOAD_SIZE: u32 = 64 * 1024;
 
 /// Represents a Discord IPC message packet.
 #[derive(Debug, Clone, Serialize)]

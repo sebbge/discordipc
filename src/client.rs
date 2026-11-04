@@ -55,7 +55,9 @@ impl InnerClient {
                     if let Error::IoError(io_err) = &e {
                         match io_err.kind() {
                             std::io::ErrorKind::WouldBlock => continue,
-                            std::io::ErrorKind::BrokenPipe => break,
+                            std::io::ErrorKind::BrokenPipe
+                            | std::io::ErrorKind::UnexpectedEof
+                            | std::io::ErrorKind::ConnectionReset => break,
                             _ => (),
                         }
                     } else if let Error::NoPipe = e {
@@ -223,15 +225,21 @@ impl InnerClient {
     /// Processes an incoming packet by extracting its opcode, event, and `nonce`,
     /// then invoking the corresponding callback.
     fn handle(&self, packet: Packet, client: Arc<InnerClient>) {
+        let mut handled = false;
+
         if let Some(event) = packet.payload.get("evt").and_then(|v| v.as_str()) {
-            self.trigger(event, Arc::clone(&client), packet.clone());
+            handled |= self.trigger(event, Arc::clone(&client), packet.clone());
         }
         if let Some(nonce) = packet.payload.get("nonce").and_then(|v| v.as_str()) {
-            self.trigger(nonce, Arc::clone(&client), packet.clone());
+            handled |= self.trigger(nonce, Arc::clone(&client), packet.clone());
         }
 
         let opcode = packet.opcode.to_string();
-        self.trigger(&opcode, client, packet);
+        handled |= self.trigger(&opcode, Arc::clone(&client), packet.clone());
+
+        if !handled {
+            self.trigger("_unhandled", client, packet);
+        }
     }
 
     /// Triggers the callback associated with the provided callback id, executing it in a worker thread.
@@ -239,17 +247,11 @@ impl InnerClient {
     /// If the callback is [`Callback::Once`], it runs once and is then removed.
     ///  
     /// If the callback is [`Callback::On`], it remains registered for future packets.
-    fn trigger(&self, callback_id: &str, client: Arc<InnerClient>, packet: Packet) {
-        let callback = {
-            let mut callbacks = self.callbacks.lock().unwrap();
-            if let Some(cb) = callbacks.remove(callback_id) {
-                cb
-            } else {
-                match callbacks.remove("_unhandled") {
-                    Some(cb) => cb,
-                    None => return,
-                }
-            }
+    ///
+    /// Returns `true` if a callback was registered for `callback_id`.
+    fn trigger(&self, callback_id: &str, client: Arc<InnerClient>, packet: Packet) -> bool {
+        let Some(callback) = self.callbacks.lock().unwrap().remove(callback_id) else {
+            return false;
         };
 
         let workers = self.workers.lock().unwrap();
@@ -263,5 +265,7 @@ impl InnerClient {
                 callbacks.insert(callback_id.to_string(), Callback::On(cb));
             }
         }
+
+        true
     }
 }

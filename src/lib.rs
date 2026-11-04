@@ -206,6 +206,7 @@ impl Client<Arc<InnerClient>> {
     ///   - A predefined event like `"READY"`.
     ///   - A nonce.
     ///   - An [Opcode](crate::entities::packet::Opcode).
+    ///   - `"_unhandled"`: called for any packet that no other callback handled.
     /// - `callback`: A function or closure that will be executed when the event is triggered. The callback
     ///   must take two parameters:
     ///   - `client`: A reference to the [`Client`]

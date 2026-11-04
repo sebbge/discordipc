@@ -376,7 +376,7 @@ impl Party {
     }
 
     pub fn current_size(mut self, current_size: u32) -> Self {
-        if let Some(mut size) = self.size {
+        if let Some(size) = &mut self.size {
             size[0] = current_size.max(1);
         } else {
             self.size = Some([current_size.max(1), 0])
@@ -385,7 +385,7 @@ impl Party {
     }
 
     pub fn max_size(mut self, max_size: u32) -> Self {
-        if let Some(mut size) = self.size {
+        if let Some(size) = &mut self.size {
             size[1] = max_size.max(1);
         } else {
             self.size = Some([0, max_size.max(1)])
