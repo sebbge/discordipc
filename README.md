@@ -1,5 +1,6 @@
 [![Crates.io](https://img.shields.io/crates/v/discordipc)](https://crates.io/crates/discordipc)
 [![Docs.rs](https://img.shields.io/docsrs/discordipc)](https://docs.rs/discordipc)
+[![CI](https://github.com/bllexz/discordipc/actions/workflows/ci.yml/badge.svg)](https://github.com/bllexz/discordipc/actions/workflows/ci.yml)
 ![License](https://img.shields.io/crates/l/discordipc)
 
 # Discord IPC
