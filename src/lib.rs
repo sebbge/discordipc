@@ -79,7 +79,7 @@ impl Client<InnerClient> {
         self.0.connect_and_wait(None)
     }
 
-    /// Sends a packet to the active IPC pipe and waits for a response.
+    /// Sends a packet to the active IPC pipe and waits for its response.
     ///
     /// ## Errors
     /// This function can return an error in the following cases:
@@ -177,7 +177,7 @@ impl Client<Arc<InnerClient>> {
         self.0.send(packet)
     }
 
-    /// Sends a packet to the active IPC pipe and waits for a response.
+    /// Sends a packet to the active IPC pipe and waits for its response.
     ///
     /// ## Errors
     /// This function can return an error in the following cases:

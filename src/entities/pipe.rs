@@ -5,18 +5,41 @@ use crate::{
     Error, Result,
 };
 use serde_json::Value;
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 
 #[cfg(windows)]
 use std::fs::{File, OpenOptions};
 #[cfg(unix)]
 use std::{net::Shutdown, os::unix::net::UnixStream};
+
 #[cfg(windows)]
-pub struct Pipe(pub Option<File>);
+type Stream = File;
 #[cfg(unix)]
-pub struct Pipe(pub Option<UnixStream>);
+type Stream = UnixStream;
+
+#[derive(Default)]
+pub struct Pipe {
+    stream: Option<Stream>,
+    buffer: Vec<u8>,
+}
 
 impl Pipe {
+    const HEADER_SIZE: usize = 8;
+
+    // IPC path depends on the installation method
+    #[cfg(unix)]
+    const SOCKET_DIRS: [&str; 9] = [
+        "",
+        "app/com.discordapp.Discord",
+        "app/com.discordapp.DiscordCanary",
+        "app/dev.vencord.Vesktop",
+        ".flatpak/com.discordapp.Discord/xdg-run",
+        ".flatpak/com.discordapp.DiscordCanary/xdg-run",
+        ".flatpak/dev.vencord.Vesktop/xdg-run",
+        "snap.discord",
+        "snap.discord-canary",
+    ];
+
     /// Attempts to open a Discord's IPC pipe.
     ///
     /// The implementation is different depending on the platform and the installation method
@@ -24,9 +47,11 @@ impl Pipe {
     /// ## Errors
     /// - **NoAvailablePipes**: No valid IPC pipe or socket was found.
     pub fn open(&mut self) -> Result<()> {
+        self.buffer.clear();
+
         #[cfg(windows)]
         {
-            self.0 = (0..10).find_map(|i| {
+            self.stream = (0..10).find_map(|i| {
                 let pipe = format!(r"\\.\pipe\discord-ipc-{}", i);
                 OpenOptions::new().read(true).write(true).open(&pipe).ok()
             });
@@ -39,16 +64,9 @@ impl Pipe {
                 .map(std::path::PathBuf::from)
                 .unwrap_or(std::env::temp_dir());
 
-            // IPC path depends on the installation method
-            let possible_dirs = [
-                runtime_dir.clone(),
-                runtime_dir.join("app").join("com.discordapp.Discord"),
-                runtime_dir.join("snap.discord"),
-            ];
-
-            self.0 = (0..10).find_map(|i| {
-                possible_dirs.iter().find_map(|dir| {
-                    let socket_path = dir.join(format!("discord-ipc-{}", i));
+            self.stream = (0..10).find_map(|i| {
+                Self::SOCKET_DIRS.iter().find_map(|dir| {
+                    let socket_path = runtime_dir.join(dir).join(format!("discord-ipc-{}", i));
                     UnixStream::connect(socket_path).ok().and_then(|stream| {
                         stream.set_nonblocking(true).ok()?;
                         Some(stream)
@@ -57,7 +75,7 @@ impl Pipe {
             });
         }
 
-        self.0.as_ref().ok_or(Error::NoAvailablePipes)?;
+        self.stream.as_ref().ok_or(Error::NoAvailablePipes)?;
 
         Ok(())
     }
@@ -68,7 +86,7 @@ impl Pipe {
     /// - **NoPipe**: No active IPC pipe exists.
     /// - **IoError**: An I/O error occurred while flushing or shutting down the pipe.
     pub fn close(&mut self) -> Result<()> {
-        let mut pipe = self.0.take().ok_or(Error::NoPipe)?;
+        let mut pipe = self.stream.take().ok_or(Error::NoPipe)?;
 
         pipe.flush()?;
         #[cfg(unix)]
@@ -83,19 +101,19 @@ impl Pipe {
     /// - **NoPipe**: No active IPC pipe exists.
     /// - **IoError**: An I/O error occurred while writing to the pipe.
     pub fn send(&mut self, packet: Packet) -> Result<()> {
-        let pipe = self.0.as_mut().ok_or(Error::NoPipe)?;
+        let pipe = self.stream.as_mut().ok_or(Error::NoPipe)?;
 
         let payload = packet.payload.to_string();
         let payload_len = payload.len() as u32;
 
         let opcode = packet.opcode as u32;
 
-        let mut header = [0u8; 8];
-        header[..4].copy_from_slice(&opcode.to_le_bytes());
-        header[4..8].copy_from_slice(&payload_len.to_le_bytes());
+        let mut frame = Vec::with_capacity(Self::HEADER_SIZE + payload.len());
+        frame.extend_from_slice(&opcode.to_le_bytes());
+        frame.extend_from_slice(&payload_len.to_le_bytes());
+        frame.extend_from_slice(payload.as_bytes());
 
-        pipe.write_all(&header)?;
-        pipe.write_all(payload.as_bytes())?;
+        pipe.write_all(&frame)?; // Discord expects whole frames
         pipe.flush()?;
 
         Ok(())
@@ -109,13 +127,20 @@ impl Pipe {
     ///     - **WouldBlock**: No data available to read at the moment.
     /// - **DecodeError**: The response is malformed, incomplete, or cannot be decoded.
     pub fn try_receive(&mut self) -> Result<Packet> {
-        let mut header = [0u8; 8];
-        self.try_read_exact(&mut header)?;
+        self.fill_buffer(Self::HEADER_SIZE)?;
 
-        let (opcode, payload_len) = Packet::decode_header(&header)?;
+        let mut header = [0u8; Self::HEADER_SIZE];
+        header.copy_from_slice(&self.buffer[..Self::HEADER_SIZE]);
+        let decoded = Packet::decode_header(&header);
+        if decoded.is_err() {
+            self.buffer.clear();
+        }
+        let (opcode, payload_len) = decoded?;
 
-        let mut payload = vec![0u8; payload_len as usize];
-        self.try_read_exact(&mut payload)?;
+        let frame_size = Self::HEADER_SIZE + payload_len as usize;
+        self.fill_buffer(frame_size)?;
+        let payload = self.buffer[Self::HEADER_SIZE..frame_size].to_vec();
+        self.buffer.clear();
 
         let payload_str = String::from_utf8(payload)
             .map_err(|e| Error::DecodeError(format!("Invalid UTF-8 received: {}", e)))?;
@@ -126,29 +151,34 @@ impl Pipe {
         Ok(Packet::new(Opcode::try_from(opcode)?, payload))
     }
 
-    /// Attempts to read exactly the specified number of bytes from the IPC pipe.
-    ///
-    /// This function reads data from the pipe into the provided buffer until the entire buffer is filled.
-    /// If there is not enough data or if the pipe is closed, it will return an error.
-    ///
-    /// ## Errors
-    /// This function returns an error in the following cases:
-    /// - **NoPipe**: No active IPC pipe exists.
-    /// - **IoError**: An I/O error occurred while reading from the pipe.
-    ///     - **WouldBlock**: No data available to read at the moment.
-    fn try_read_exact(&mut self, buf: &mut [u8]) -> Result<()> {
-        let pipe = self.0.as_mut().ok_or(Error::NoPipe)?;
+    fn fill_buffer(&mut self, size: usize) -> Result<()> {
+        let pipe = self.stream.as_mut().ok_or(Error::NoPipe)?;
 
-        #[cfg(windows)] // Avoids blocking while waiting for data on Windows.
-        // On unix, the pipe is already opened in `non_blocking` mode.
-        if pipe.metadata()?.len() == 0 {
-            return Err(Error::IoError(std::io::Error::new(
-                std::io::ErrorKind::WouldBlock,
-                "No data available",
-            )));
-        };
+        while self.buffer.len() < size {
+            #[cfg(windows)]
+            let closed = pipe.write(&[]).err(); // fails if Discord closed the pipe
 
-        pipe.read_exact(buf)?;
+            #[cfg(windows)] // Avoids blocking while waiting for data on Windows.
+            // On unix, the pipe is already opened in `non_blocking` mode.
+            if pipe.metadata()?.len() == 0 {
+                return Err(Error::IoError(
+                    closed.unwrap_or(ErrorKind::WouldBlock.into()),
+                ));
+            }
+
+            let filled = self.buffer.len();
+            self.buffer.resize(size, 0);
+            let read = pipe.read(&mut self.buffer[filled..]);
+            self.buffer
+                .truncate(filled + read.as_ref().map_or(0, |n| *n));
+
+            match read {
+                Ok(0) => return Err(Error::IoError(ErrorKind::UnexpectedEof.into())),
+                Ok(_) => (),
+                Err(e) if e.kind() == ErrorKind::Interrupted => (),
+                Err(e) => return Err(Error::IoError(e)),
+            }
+        }
 
         Ok(())
     }

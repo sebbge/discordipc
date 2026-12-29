@@ -75,6 +75,21 @@ impl Packet {
         Ok((opcode, payload_len))
     }
 
+    pub(crate) fn nonce(&self) -> Option<&Value> {
+        self.payload.get("nonce").filter(|v| !v.is_null())
+    }
+
+    pub(crate) fn is_reply_to(&self, nonce: Option<&Value>) -> bool {
+        match (nonce, self.nonce()) {
+            (None, _) => true,
+            (Some(nonce), Some(reply_nonce)) => reply_nonce == nonce,
+            (Some(_), None) => {
+                matches!(self.opcode, Opcode::Close)
+                    || self.payload.get("evt") == Some(&Value::from("ERROR"))
+            }
+        }
+    }
+
     /// Checks for errors in a Discord IPC response payload.
     ///
     /// ## Returns

@@ -8,25 +8,27 @@ use crate::{
     Error, Result,
 };
 use serde_json::json;
-use std::{
-    collections::HashMap,
-    sync::{Arc, Mutex},
-    thread,
-    time::Duration,
-};
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, OnceLock, Weak};
+use std::{io::ErrorKind, thread, time::Duration};
 use threadpool::ThreadPool;
 
 pub struct InnerClient {
     client_id: String,
     pipe: Mutex<Pipe>,
+    listener: OnceLock<Weak<InnerClient>>,
     callbacks: Mutex<HashMap<String, Callback>>,
     workers: Mutex<ThreadPool>,
 }
 impl InnerClient {
+    const LISTEN_INTERVAL: Duration = Duration::from_millis(100);
+    const REPLY_INTERVAL: Duration = Duration::from_millis(10);
+
     pub fn new(client_id: impl Into<String>) -> Self {
         Self {
             client_id: client_id.into(),
-            pipe: Mutex::new(Pipe(None)),
+            pipe: Mutex::new(Pipe::default()),
+            listener: OnceLock::new(),
             callbacks: Mutex::new(HashMap::new()),
             workers: Mutex::new(ThreadPool::new(1)),
         }
@@ -46,25 +48,27 @@ impl InnerClient {
     /// Listens for incoming packets from the Discord IPC connection and handles them.
     /// This function spawns a thread that continuously checks for incoming data.
     fn listen(&self, client: Arc<InnerClient>) {
-        thread::spawn(move || loop {
-            thread::sleep(Duration::from_millis(100));
+        self.listener.get_or_init(|| Arc::downgrade(&client));
 
-            match client.pipe.lock().unwrap().try_receive() {
-                Ok(incoming_packet) => client.handle(incoming_packet, Arc::clone(&client)),
-                Err(e) => {
-                    if let Error::IoError(io_err) = &e {
-                        match io_err.kind() {
-                            std::io::ErrorKind::WouldBlock => continue,
-                            std::io::ErrorKind::BrokenPipe
-                            | std::io::ErrorKind::UnexpectedEof
-                            | std::io::ErrorKind::ConnectionReset => break,
-                            _ => (),
-                        }
-                    } else if let Error::NoPipe = e {
-                        break;
-                    }
+        thread::spawn(move || loop {
+            let mut pipe = client.pipe.lock().unwrap();
+            match pipe.try_receive() {
+                Ok(incoming_packet) => {
+                    client.handle(incoming_packet, Arc::clone(&client));
+                    continue;
                 }
+                Err(Error::NoPipe) => break,
+                Err(Error::IoError(e)) => match e.kind() {
+                    ErrorKind::BrokenPipe
+                    | ErrorKind::UnexpectedEof
+                    | ErrorKind::ConnectionReset => break,
+                    _ => (),
+                },
+                Err(_) => (),
             }
+
+            drop(pipe);
+            thread::sleep(Self::LISTEN_INTERVAL);
         });
     }
 
@@ -94,7 +98,7 @@ impl InnerClient {
         self.pipe.lock().unwrap().send(packet)
     }
 
-    /// Sends a packet to the active IPC pipe and waits for a response.
+    /// Sends a packet to the active IPC pipe and waits for its response.
     ///
     /// ## Errors
     /// This function can return an error in the following cases:
@@ -102,14 +106,21 @@ impl InnerClient {
     /// - **IoError**: An I/O error occurred while writing to the IPC pipe.
     /// - **DecodeError**: The response is malformed, incomplete, or cannot be decoded.
     pub fn send_and_wait(&self, packet: Packet) -> Result<Packet> {
+        let nonce = packet.nonce().cloned();
         let mut pipe = self.pipe.lock().unwrap();
         pipe.send(packet)?;
 
         loop {
-            thread::sleep(Duration::from_millis(100));
             match pipe.try_receive() {
-                Ok(packet) => return Ok(packet),
-                Err(Error::IoError(e)) if e.kind() == std::io::ErrorKind::WouldBlock => continue,
+                Ok(packet) if packet.is_reply_to(nonce.as_ref()) => return Ok(packet),
+                Ok(packet) => {
+                    if let Some(client) = self.listener.get().and_then(Weak::upgrade) {
+                        self.handle(packet, client);
+                    }
+                }
+                Err(Error::IoError(e)) if e.kind() == ErrorKind::WouldBlock => {
+                    thread::sleep(Self::REPLY_INTERVAL)
+                }
                 Err(e) => return Err(e),
             };
         }
@@ -230,7 +241,7 @@ impl InnerClient {
         if let Some(event) = packet.payload.get("evt").and_then(|v| v.as_str()) {
             handled |= self.trigger(event, Arc::clone(&client), packet.clone());
         }
-        if let Some(nonce) = packet.payload.get("nonce").and_then(|v| v.as_str()) {
+        if let Some(nonce) = packet.nonce().and_then(|v| v.as_str()) {
             handled |= self.trigger(nonce, Arc::clone(&client), packet.clone());
         }
 
