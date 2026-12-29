@@ -147,87 +147,13 @@ enum Callback {
 }
 
 impl InnerClient {
-    /// Registers a callback that will be invoked whenever the specified id is triggered.
-    /// The callback will be called every time the event occurs.
-    ///
-    /// ## Parameters
-    /// - `id`: A unique identifier for the event, such as:
-    ///   - A predefined event like `"READY"`.
-    ///   - A nonce.
-    ///   - An [Opcode](crate::entities::packet::Opcode).
-    /// - `callback`: A function or closure that will be executed when the event is triggered. The callback
-    ///   must take two parameters:
-    ///   - `client`: A reference to the [`Client`]
-    ///   - `packet`: The received [`Packet`]
-    ///
-    /// ## Note
-    /// If the callback `id` was already registered, it will overwrite the existing one.
-    ///
-    /// ## Example
-    /// ```rust,no_run
-    /// use discordipc::{Client, packet::{Opcode, Packet}};
-    ///
-    /// fn main() -> Result<(), Box<dyn std::error::Error>> {
-    ///     let client = Client::new("<application_id>");
-    ///
-    ///     client.on("READY", |client, packet| {
-    ///         println!("Connected");    
-    ///         client.send(Packet::new(Opcode::Ping, "")); // Send a ping
-    ///     });
-    ///
-    ///     client.on(Opcode::Pong, |_, _| {
-    ///         println!("Pong!");    
-    ///     });
-    ///
-    ///     client.connect()?;
-    ///
-    ///     Ok(())
-    /// }
-    /// ```
+    /// See [`Client::on`](crate::Client::on)
     pub fn on(&self, id: impl Into<String>, callback: impl CallbackFn) {
         let callback = Callback::On(Arc::new(callback));
         self.callbacks.lock().unwrap().insert(id.into(), callback);
     }
 
-    /// Registers a one-time callback that will be invoked only once when the specified id is triggered.
-    /// After the callback is invoked, it will be removed from the list.
-    ///
-    /// ## Parameters
-    /// - `id`: A unique identifier for the event, such as:
-    ///   - A predefined event like `"READY"`.
-    ///   - A nonce.
-    ///   - An [Opcode](crate::entities::packet::Opcode).
-    /// - `callback`: A function or closure that will be executed when the event is triggered. The callback
-    ///   must take two parameters:
-    ///   - `client`: A reference to the [`Client`]
-    ///   - `packet`: The received [`Packet`]
-    ///
-    /// ## Note
-    /// If the callback `id` was already registered, it will overwrite the existing one.
-    ///
-    /// ## Example
-    /// ```rust,no_run
-    /// use discordipc::{Client, packet::{Opcode, Packet}, activity::Activity};
-    ///
-    /// fn main() -> Result<(), Box<dyn std::error::Error>> {
-    ///     let client = Client::new("<application_id>");
-    ///
-    ///     client.on("READY", move |client, _| {
-    ///         let initial_activity = Activity::new().details("test");
-    ///         let nonce = Packet::generate_nonce();
-    ///         let packet = Packet::new_activity(Some(&initial_activity), Some(&nonce));
-    ///
-    ///         client.once(nonce, |_, response| {
-    ///             // This callback will be triggered only once
-    ///             println!("Activity set");
-    ///         });
-    ///     });
-    ///
-    ///     client.connect()?;
-    ///
-    ///     Ok(())
-    /// }
-    /// ```
+    /// See [`Client::once`](crate::Client::once)
     pub fn once(&self, id: impl Into<String>, callback: impl CallbackFn) {
         let callback = Callback::Once(Box::new(callback));
         self.callbacks.lock().unwrap().insert(id.into(), callback);

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![doc = include_str!("../README.md")]
+
 mod client;
 mod entities;
 mod error;
@@ -30,7 +32,7 @@ impl ClientType for Arc<InnerClient> {}
 ///    - [`Client::send_and_wait`]: Blocking method that sends a packet and waits for a direct response.
 ///    - [`Client::disconnect`]: Closes the IPC connection.
 ///
-/// **Note:** The simple client does not configure any listeners or spawn any threads.
+/// **Note:** The simple client does not configure any listeners.
 ///
 /// 2. **Full Client** (created with [`Client::new`]):
 ///    - [`Client::connect`]: Establishes the IPC connection and starts listening for incoming messages.
@@ -65,7 +67,7 @@ impl Client<InnerClient> {
     /// use discordipc::Client;
     ///
     /// fn main() -> Result<(), Box<dyn std::error::Error>> {
-    ///     let client = Client::new("<application_id>");
+    ///     let client = Client::new_simple("<application_id>");
     ///
     ///     match client.connect_and_wait()?.filter() {
     ///         Ok(_) => println!("Connected"),
@@ -131,6 +133,7 @@ impl Client<Arc<InnerClient>> {
     ///         println!("Connected");
     ///     });
     ///     client.connect()?;
+    ///     std::io::stdin().read_line(&mut String::new())?;
     ///
     ///     Ok(())
     /// }
@@ -229,7 +232,8 @@ impl Client<Arc<InnerClient>> {
     ///
     ///     client.on(Opcode::Pong, |_, _| println!("Pong!"));
     ///
-    ///     client.connect_and_wait()?.filter()?;
+    ///     client.connect()?;
+    ///     std::io::stdin().read_line(&mut String::new())?;
     ///
     ///     Ok(())
     /// }
@@ -275,6 +279,7 @@ impl Client<Arc<InnerClient>> {
     ///     });
     ///
     ///     client.connect()?;
+    ///     std::io::stdin().read_line(&mut String::new())?;
     ///
     ///     Ok(())
     /// }

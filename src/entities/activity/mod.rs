@@ -72,7 +72,7 @@ impl Activity {
     /// ## Parameters
     /// - `details`: The details to be shown.
     ///
-    /// ![Details and state](https://raw.githubusercontent.com/bllexz/discordipc/v0.1.2/docs/example_statedetails.png)
+    /// ![Details and state](https://raw.githubusercontent.com/sebbge/discordipc/v0.1.2/docs/example_statedetails.png)
     pub fn details(mut self, details: impl Into<String>) -> Self {
         self.details = Some(details.into());
         self
@@ -83,7 +83,7 @@ impl Activity {
     /// ## Parameters
     /// - `state`: The state to be shown.
     ///
-    /// ![Details and state](https://raw.githubusercontent.com/bllexz/discordipc/v0.1.2/docs/example_statedetails.png)
+    /// ![Details and state](https://raw.githubusercontent.com/sebbge/discordipc/v0.1.2/docs/example_statedetails.png)
     pub fn state(mut self, state: impl Into<String>) -> Self {
         self.state = Some(state.into());
         self
@@ -129,7 +129,7 @@ impl Activity {
     ///         .small_image("small_image_key", None));  // `None` for no tooltip.
     /// ```
     ///
-    /// ![Assets](https://raw.githubusercontent.com/bllexz/discordipc/v0.1.2/docs/example_assets.png)
+    /// ![Assets](https://raw.githubusercontent.com/sebbge/discordipc/v0.1.2/docs/example_assets.png)
     pub fn assets(mut self, assets: Assets) -> Self {
         self.assets = assets;
         self
@@ -155,7 +155,7 @@ impl Activity {
     ///     .button(Button::new("Second Button", "https://example.com"));
     /// ```
     ///
-    /// ![Buttons](https://raw.githubusercontent.com/bllexz/discordipc/v0.1.2/docs/example_buttons.png)
+    /// ![Buttons](https://raw.githubusercontent.com/sebbge/discordipc/v0.1.2/docs/example_buttons.png)
     pub fn button(mut self, button: Button) -> Self {
         if let Some(ref mut buttons) = self.buttons {
             // there can only be up to 2 buttons
@@ -193,7 +193,7 @@ impl Activity {
     ///     .party(Party::new().id("some_id").size([1, 5])); // 1 of 5 members
     /// ```
     ///
-    /// ![Party](https://raw.githubusercontent.com/bllexz/discordipc/v0.1.2/docs/example_party.png)
+    /// ![Party](https://raw.githubusercontent.com/sebbge/discordipc/v0.1.2/docs/example_party.png)
     pub fn party(mut self, party: Party) -> Self {
         self.party = Some(party);
         self
